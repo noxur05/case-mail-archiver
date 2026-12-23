@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_blank">
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #14211d; --soft: #52605b; --line: #d5dcd9; --rule: #14211d; --work: #fff; --tint: #f1f4f3;
+    --side: #13231e; --side-line: #2c3f38; --side-text: #eef3f1; --side-soft: #aebeb7; --side-hover: #1d322b;
+    --main: #1b5a48; --main-dark: #113e31; --warn: #855000; --warn-side: #f1c477; --bad: #a3271f; --bad-side: #ffa99f; --fresh: #dcebe5;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; display: grid; grid-template: 60px minmax(0, 1fr) / 292px minmax(0, 1fr); grid-template-areas: "side bar" "side main"; background: var(--work); color: var(--ink);
+    font: 15px/1.6 "Segoe UI", "Helvetica Neue", "Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP", "Noto Sans JP", Meiryo, sans-serif; font-variant-numeric: tabular-nums; }
+  h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  [hidden] { display: none !important; }
+  .date, .no { white-space: nowrap; }
+
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; min-height: 36px; padding: 5px 14px; border: 1px solid #94a29c; border-radius: 2px; background: #fff; }
+  button:hover:not(:disabled) { border-color: var(--ink); background: var(--tint); }
+  button.main { background: var(--main); border-color: var(--main); color: #fff; font-weight: 700; }
+  button.main:hover:not(:disabled) { background: var(--main-dark); border-color: var(--main-dark); }
+  button:disabled { cursor: default; color: #64716c; border-color: #cdd5d2; background: #eef1f0; }
+  button.main:disabled { color: #56635e; border-color: #cdd5d2; background: #e3e8e6; }
+  button.text { min-height: 0; padding: 0; border: 0; background: none; color: var(--main); text-align: left; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #9dbab0; }
+  button.text:hover:not(:disabled) { background: none; color: var(--main-dark); text-decoration-color: currentColor; }
+  button.text:disabled { background: none; color: var(--soft); text-decoration-color: transparent; }
+  a { color: var(--main); text-underline-offset: 3px; text-decoration-color: #9dbab0; }
+  a:hover { text-decoration-color: currentColor; }
+  input, select { min-height: 36px; padding: 5px 9px; border: 1px solid #84938d; border-radius: 2px; background: #fff; max-width: 100%; }
+  input:not([type=checkbox]), select { height: 38px; }
+  button:not(.text) { min-height: 38px; }
+  input[type=checkbox] { min-height: 0; width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--main); }
+  input::placeholder { color: #5f6d67; opacity: 1; }
+  :focus-visible { outline: 3px solid #2f8f73; outline-offset: 2px; }
+  [tabindex="-1"]:focus { outline: 0; }
+  label.field { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
+  label.field input, label.field select { font-size: 15px; font-weight: 400; width: 100%; }
+  label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+
+  /* The list of cases. The selected one opens into the white work area. */
+  #side { grid-area: side; display: flex; flex-direction: column; overflow: hidden; background: var(--side); color: var(--side-text); }
+  #side h1 { flex: none; height: 60px; padding: 0 20px; display: flex; align-items: center; font-size: 18px; font-weight: 700; border-bottom: 1px solid var(--side-line); }
+  #side nav { flex: 1; min-height: 0; overflow-y: auto; }
+  #side ul { border-bottom: 1px solid var(--side-line); }
+  #side ul.top { padding: 8px 0; }
+  #side li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; width: 100%; min-height: 40px; padding: 7px 20px; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; }
+  #side li button:hover:not(:disabled) { background: var(--side-hover); }
+  #side li button:focus-visible, #side .add:focus-visible, #side a:focus-visible { outline-color: #9fdcc6; outline-offset: -3px; }
+  #side li button.target { box-shadow: inset 0 0 0 2px #9fdcc6; }
+  #side .n { min-width: 24px; text-align: right; font-weight: 700; color: var(--warn-side); }
+  #side .listhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 8px; }
+  #side h2 { font-size: 14px; font-weight: 700; color: var(--side-soft); }
+  #side button.add { min-height: 30px; padding: 2px 10px; font-size: 14px; border-color: #60776e; background: none; color: var(--side-text); }
+  #side .add:hover:not(:disabled) { background: var(--side-hover); border-color: var(--side-soft); }
+  #side .add:disabled { color: var(--side-soft); border-color: var(--side-line); }
+  #side .cases li { border-top: 1px solid var(--side-line); }
+  #side .cases button { padding: 10px 20px 11px; font-size: 14px; line-height: 1.5; }
+  #side .cases .no { font-size: 15px; font-weight: 700; letter-spacing: .01em; }
+  #side .cases .mails { color: var(--side-soft); white-space: nowrap; }
+  #side .cases .client { grid-column: 1 / -1; font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  #side .cases .next { grid-column: 1 / -1; color: var(--side-soft); }
+  #side .next.soon { color: var(--bad-side); font-weight: 700; }
+  #side .next.ask { color: var(--warn-side); }
+  #side .gain { margin-right: 8px; padding: 0 5px; background: #9fdcc6; color: #10211b; font-weight: 700; }
+  #side li button[aria-current=page], #side li button[aria-current=page]:hover { background: var(--work); color: var(--ink); }
+  #side li button[aria-current=page] :is(.mails, .next) { color: var(--soft); }
+  #side li button[aria-current=page] :is(.n, .next.ask) { color: var(--warn); }
+  #side li button[aria-current=page] .next.soon { color: var(--bad); }
+  #side .foot { flex: none; padding: 8px 0; border-top: 1px solid var(--side-line); font-size: 15px; }
+  #side .foot a { display: block; padding: 7px 20px; color: var(--side-text); text-decoration: none; }
+  #side .foot a:hover { background: var(--side-hover); text-decoration: underline; }
+  #side .none { padding: 4px 20px 16px; color: var(--side-soft); font-size: 14px; }
+
+  #bar { grid-area: bar; display: flex; align-items: center; gap: 18px; padding: 0 32px; border-bottom: 1px solid var(--line); }
+  #search { flex: 0 1 330px; min-width: 0; margin-right: auto; }
+  #language { border-color: transparent; background: none; padding: 5px 8px; }
+  #language:hover:not(:disabled) { border-color: #94a29c; }
+  #menu { display: none; }
+
+  main { grid-area: main; overflow-y: auto; padding: 24px 32px 72px; }
+  main > * { max-width: 1120px; }
+  .title { font-size: 25px; line-height: 1.35; font-weight: 700; margin-bottom: 16px; overflow-wrap: anywhere; }
+  .title .sum { font-weight: 400; color: var(--soft); margin-left: 6px; }
+  h3 { font-size: 16px; font-weight: 700; }
+  button.text.warn { color: var(--warn); text-decoration-color: currentColor; }
+  .meta { color: var(--soft); font-size: 14px; overflow-wrap: anywhere; }
+  .warn { color: var(--warn); font-weight: 700; } .bad { color: var(--bad); font-weight: 700; }
+  .empty { padding: 18px 0; color: var(--soft); border-top: 1px solid var(--line); }
+  .also { margin-top: 20px; }
+
+  /* One decision: the email on the left, the form on the right. */
+  .decision { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 0 32px; padding: 16px 0 18px; border-top: 1px solid var(--line); }
+  .decision:first-of-type { border-top-color: var(--rule); }
+  .subject { font-size: 17px; line-height: 1.5; font-weight: 700; overflow-wrap: anywhere; }
+  .decision .why { margin: 6px 0; }
+  .why, .asking > p { white-space: pre-line; }
+  .form { display: grid; gap: 10px; align-content: start; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .row > .field { flex: 1 1 200px; min-width: 0; }
+  .row > .field.short { flex: 0 0 170px; }
+  .row.links { align-items: center; gap: 8px 20px; }
+  .form label.check { align-items: flex-start; line-height: 1.45; overflow-wrap: anywhere; }
+  .form label.check span { min-width: 0; }
+  .form label.check input { margin-top: 2px; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.7; margin: 12px 0 0; padding: 12px 16px; max-height: 260px; overflow: auto; background: var(--tint); }
+  .new { grid-column: 1 / -1; margin-top: 18px; padding: 16px 18px 18px; background: var(--tint); display: grid; gap: 14px; }
+  .new .grid { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1.3fr); gap: 14px; align-items: end; }
+  .new.page { padding: 20px 0 0; margin: 0; background: none; border-top: 1px solid var(--rule); max-width: 560px; }
+  .new.page .grid { grid-template-columns: minmax(0, 1fr); }
+  .new.page .grid .field:first-child input { width: 170px; }
+
+  /* The file of one case. */
+  .case { display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; }
+  .case .no { font-size: 18px; line-height: 1.4; font-weight: 700; color: var(--main); }
+  .case .title { font-size: 28px; line-height: 1.3; margin: 0; }
+  .case > a { white-space: nowrap; }
+  .facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 40px; margin-bottom: 26px; }
+  .facts > div { border-top: 1px solid var(--rule); padding-top: 10px; }
+  .facts .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .facts .lines { display: grid; gap: 2px; overflow-wrap: anywhere; }
+  .facts .change { display: grid; gap: 12px; }
+  .dates li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; align-items: baseline; padding: 3px 0; }
+  .dates .meta { grid-column: 1 / -1; }
+  .dates .date { font-weight: 700; }
+  .soon .date, .soon .left { color: var(--bad); font-weight: 700; }
+
+  .listbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+  .listbar .title { margin: 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 14px; font-weight: 400; color: var(--soft); white-space: nowrap; padding: 0 20px 6px 0; border-bottom: 1px solid var(--rule); }
+  td { padding: 10px 20px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th:last-child, td:last-child { padding-right: 0; }
+  td.fit { width: 1%; white-space: nowrap; }
+  td .meta { display: block; }
+  td button.text.subject { font-size: 15px; line-height: 1.6; color: var(--ink); text-decoration-color: #b4c3bd; }
+  td button.text.subject:hover:not(:disabled) { text-decoration-color: currentColor; }
+  td button.text.subject:disabled { color: var(--ink); }
+  .acts { display: flex; gap: 18px; }
+  tr.open > td { border-bottom: 0; }
+  tr.below > td { padding: 0 0 16px; }
+  tr.below pre { margin-top: 0; }
+  .fixes { display: flex; flex-wrap: wrap; gap: 14px 36px; padding: 14px 16px 16px; background: var(--tint); }
+  .fixes .row { flex: 1 1 330px; }
+  .asking { display: grid; gap: 8px; padding: 12px 16px 16px; background: #fdf6e7; }
+  .asking .row > .field.short { flex-basis: 190px; }
+  .fresh { animation: fresh 3s ease-out; }
+  @keyframes fresh { from { background: var(--fresh); } 40% { background: var(--fresh); } }
+
+  .setup { max-width: 560px; display: grid; gap: 18px; justify-items: start; padding-top: 24px; }
+  .setup .title { margin: 0; }
+  summary { cursor: pointer; }
+
+  #note { position: fixed; z-index: 3; right: 32px; bottom: 24px; max-width: min(520px, calc(100vw - 32px)); padding: 12px 18px; border-radius: 2px; background: var(--ink); color: #fff; font-weight: 700; overflow-wrap: anywhere; }
+  #note.bad { background: var(--bad); color: #fff; }
+  #note:empty { display: none; }
+
+  @media (max-width: 1100px) { .decision { grid-template-columns: minmax(0, 1fr); gap: 14px; } .form { max-width: 520px; } }
+  @media (max-width: 820px) {
+    body { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "bar" "main"; }
+    #bar { flex-wrap: wrap; gap: 8px 10px; padding: 10px 16px; }
+    #menu { display: block; margin-right: auto; }
+    #search { order: 4; flex: 1 1 100%; margin: 0; }
+    #bar label.check { order: 5; flex: 1 1 100%; }
+    #side { grid-area: main; display: none; z-index: 2; }
+    #side h1 { display: none; }
+    .menu #side { display: flex; } .menu main { visibility: hidden; }
+    main { padding: 18px 16px 80px; }
+    .title { font-size: 21px; } .case .title { font-size: 22px; }
+    .case { flex-direction: column; gap: 12px; }
+    .facts { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .new .grid { grid-template-columns: minmax(0, 1fr); }
+    .listbar { flex-wrap: wrap; gap: 6px 16px; }
+    table, tbody, tr, td { display: block; }
+    thead { display: none; }
+    tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    td, td.fit { padding: 1px 0; border: 0; width: auto; }
+    td.blank { display: none; }
+    tr.open { border-bottom: 0; } tr.below { padding-top: 0; } tr.below > td { padding: 0; }
+    #note { right: 16px; bottom: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .fresh { animation: none; } }
+</style>
+</head>
+<body>
+<div id="side"></div>
+<header id="bar">
+  <button id="menu" type="button" aria-expanded="false" aria-controls="side" data-t="cases"></button>
+  <input id="search" type="search" disabled>
+  <label class="check"><input type="checkbox" id="automatic" disabled> <span data-t="automatic"></span></label>
+  <button id="language" type="button"></button>
+  <button id="file" class="main" type="button" data-t="file" disabled></button>
+</header>
+<main id="main"></main>
+<div id="note" role="status" aria-live="polite"></div>
+
+<script>
+const WORDS = {
+  en: { title: 'Case mail', automatic: 'Check every 5 minutes', file: 'Check new mail', filing: 'Checking…', other: '日本語', cases: 'Cases', loading: 'Loading…',
+    nothing: 'Nothing to check. Every email has its place.', all: 'All mail', any: 'Every status', find: 'Search subject, person or case', none: 'No mail here yet. Press “Check new mail”.', noMatch: 'No mail matches.',
+    email: 'Email', case: 'Case', deadline: 'Deadline', status: 'Status', open: 'Open files', dates: 'Next dates', noDates: 'No dates yet.', today: 'today', tomorrow: 'tomorrow', days: n => 'in ' + n + ' days',
+    choose: 'Which case?', pick: 'Choose a case…', move: 'Move to this case', saving: 'Saving…', notCase: 'Not a case', dismissed: 'Marked as “Not filed”.', retry: 'Try again', retried: 'Tried again.', change: 'Change', close: 'Close', moveTo: 'Move to another case', newDate: 'Change the date', saveDate: 'Save', removeDate: 'Remove the date', removed: 'Date removed.', edit: 'Edit', saveCase: 'Save', edited: n => n + ' saved.', later: 'Saved. The email moves at the next check of that mailbox.', elsewhere: 'This email is in a colleague’s mailbox.', remember: a => 'Always use this case for ' + a, show: 'Read email', hide: 'Hide email', files: 'Attachments: ', isNew: 'New client? Create a case',
+    number: 'Case number', client: 'Client name', address: 'Email addresses (commas between them)', create: 'Create case', cancel: 'Cancel', add: 'New case', when: 'What is the deadline?', save: 'Save deadline', noDeadline: 'There is no deadline', openFolder: 'Open folder', noCases: 'No cases yet. Create the first one.',
+    found: n => n ? n + (n === 1 ? ' email' : ' emails') + ' handled.' : 'No new mail.', busy: 'Another check is still running. Try again in a minute.', moved: n => 'Moved to ' + n + '.', created: n => n + ' created.', saved: 'Deadline saved in the calendar.', cleared: 'Saved: no deadline.', on: 'Automatic check is on.', off: 'Automatic check is off.', wrong: 'Something went wrong: ',
+    kinds: { done: 'Filed', case: 'Which case?', deadline: 'Which deadline?', skipped: 'Not filed', working: 'Working', failed: 'Error' }, notReady: 'The archive is not ready yet', setUp: 'Set it up', isSetUp: 'Ready.', details: 'Details', sheet: 'Open the spreadsheet', archive: 'Open the archive in Drive',
+    unassigned: 'Unassigned', noUnassigned: 'No unassigned mail.', confirm: n => n + (n === 1 ? ' deadline' : ' deadlines') + ' to confirm', history: 'Correspondence', noHistory: 'No mail in this case yet.', mails: n => n + (n === 1 ? ' email' : ' emails'), deadlines: 'Deadlines', next: d => 'Next deadline: ' + d, addresses: 'Email addresses', noAddress: 'No address yet.', received: 'Received' },
+  ja: { title: '案件メール', automatic: '5分ごとに自動確認', file: '新着メールを確認', filing: '確認中…', other: 'English', cases: '案件', loading: '読み込み中…',
+    nothing: '確認が必要なメールはありません。', all: 'すべてのメール', any: 'すべての状態', find: '件名・相手・案件で検索', none: 'まだメールがありません。「新着メールを確認」を押してください。', noMatch: '該当するメールはありません。',
+    email: 'メール', case: '案件', deadline: '期限・期日', status: '状態', open: 'ファイルを開く', dates: '今後の期限・期日', noDates: '期限・期日はまだありません。', today: '今日', tomorrow: '明日', days: n => 'あと' + n + '日',
+    choose: 'どの案件ですか？', pick: '案件を選択…', move: 'この案件に移動', saving: '保存中…', notCase: '案件ではない', dismissed: '「対象外」にしました。', retry: 'もう一度試す', retried: 'もう一度試しました。', change: '変更', close: '閉じる', moveTo: '別の案件に移動', newDate: '日付を変更', saveDate: '保存', removeDate: '日付を削除', removed: '日付を削除しました。', edit: '編集', saveCase: '保存', edited: n => n + ' を保存しました。', later: '保存しました。次回の確認時に移動します。', elsewhere: 'このメールは他の担当者の受信箱にあります。', remember: a => '今後、' + a + ' からのメールはこの案件に保存する', show: 'メールを読む', hide: 'メールを閉じる', files: '添付ファイル：', isNew: '新しい依頼者の場合は案件を作成',
+    number: '案件番号', client: '依頼者名', address: 'メールアドレス（複数はカンマ区切り）', create: '案件を作成', cancel: 'キャンセル', add: '案件を追加', when: '期限・期日はいつですか？', save: '日付を保存', noDeadline: '期限・期日なし', openFolder: 'フォルダを開く', noCases: '案件がまだありません。最初の案件を作成してください。',
+    found: n => n ? n + '件のメールを処理しました。' : '新着メールはありません。', busy: '別の確認処理が実行中です。1分ほど待ってからもう一度お試しください。', moved: n => n + ' に移動しました。', created: n => n + ' を作成しました。', saved: '期限をカレンダーに登録しました。', cleared: '期限なしで保存しました。', on: '自動確認をオンにしました。', off: '自動確認をオフにしました。', wrong: 'エラーが発生しました：',
+    kinds: { done: '保存済み', case: '案件を確認', deadline: '期限を確認', skipped: '対象外', working: '処理中', failed: 'エラー' }, notReady: '初期設定がまだ完了していません', setUp: '初期設定を行う', isSetUp: '準備ができました。', details: '詳細', sheet: 'スプレッドシートを開く', archive: 'ドライブの保存フォルダを開く',
+    unassigned: '案件未定のメール', noUnassigned: '案件未定のメールはありません。', confirm: n => '期限の確認が' + n + '件必要です', history: 'メール履歴', noHistory: 'この案件のメールはまだありません。', mails: n => 'メール' + n + '件', deadlines: '期限・期日', next: d => '次の期限：' + d, addresses: 'メールアドレス', noAddress: 'アドレスは未登録です。', received: '受信日時' },
+};
+// The archiver writes its reasons in English. Unknown ones are shown as they are.
+const REASONS = [
+  [/^unknown address, no case number$/, 'We don’t know this address, and there is no case number', '登録のないアドレスで、案件番号もありません'], [/^this address has several cases$/, 'This client has several cases', 'この依頼者には複数の案件があります'],
+  [/^more than one case number$/, 'The email has more than one case number', '案件番号が複数あります'], [/^(?:This|the) case is not in the list\.?$/, 'This case is not in the case list.', 'この案件は案件一覧にありません。'], [/^Choose the case first\.$/, 'Choose the case first.', '先に案件を選択してください。'], [/^This email is not in the log\.$/, 'This email is no longer in the log. Reload the page.', 'このメールは記録にありません。ページを再読み込みしてください。'],
+  [/^Only the owner can turn this on\.$/, 'Only the owner can turn this on.', 'この設定は管理者のみ変更できます。'],
+  [/^You do not have access to this page\.$/, 'You do not have access to this page. Please ask the owner.', 'この画面を開く権限がありません。管理者にご連絡ください。'],
+  [/^Run Archive > Set up first\.$/, 'The first setup has not been done.', '初期設定がまだ行われていません。'], [/^Cannot open the (?:archive folder|deadline calendar)\. Ask (\S+) to share it with you\.$/, 'Ask $1 to share the archive folder and the calendar with you.', '$1 に、保存フォルダとカレンダーの共有を依頼してください。'], [/^Cannot open the .*$/, 'The archive folder or the calendar cannot be opened.', '保存フォルダまたはカレンダーを開けません。'], [/^The sheet "(.+)" is missing.*$/, 'The sheet “$1” is missing or was changed.', 'シート「$1」が見つからないか、変更されています。'], [/^Set the time zone.*$/, 'The script must use Tokyo time.', 'タイムゾーンを東京に設定してください。'],
+  [/^(\S+) is not in the list$/, '$1 is not in the case list', '$1 は案件一覧にありません'], [/^case number and address do not match$/, 'The case number belongs to another client', '案件番号と送信者が一致しません'],
+  [/^no clear date$/, 'A deadline is mentioned, but the date is not clear', '期限の記載がありますが、日付が不明です'], [/^more than one date$/, 'There is more than one deadline', '期限が複数あります'], [/^not a real date$/, 'The date does not exist', '存在しない日付です'], [/^the date is in the past$/, 'The deadline is already in the past', '期限が過ぎています'],
+  [/^newsletter or automatic mail$/, 'Newsletter or automatic mail', 'メルマガ・自動送信メール'], [/^internal mail without a case number$/, 'Internal mail', '事務所内のメール'],
+  [/^a date was changed or cancelled$/, 'A date may have been changed or cancelled', '日付が変更または取り消された可能性があります'], [/^a person decided$/, 'Not a case', '案件ではないと判断済み'], [/^the email was deleted in Gmail$/, 'The email was deleted in Gmail', 'Gmailで削除されたメールです'],
+  [/^Enter the client name\.$/, 'Enter the client name.', '依頼者名を入力してください。'], [/^Check the email address\.$/, 'Check the email address.', 'メールアドレスを確認してください。'], [/^This case number is already used\.$/, 'This case number is already used.', 'この案件番号はすでに使われています。'],
+  [/^The case number must look like (\S+)\.$/, 'The case number must look like $1.', '案件番号は $1 の形式で入力してください。'], [/^This date is in the past\.$/, 'This date is in the past.', '過去の日付です。'], [/^Check the date\.$/, 'Check the date.', '日付を確認してください。'],
+  [/^Another run is still working\..*$/, 'Another check is still running. Try again in a minute.', '別の確認処理が実行中です。1分ほど待ってからもう一度お試しください。'], [/^This email was already handled\.$/, 'This email was already handled.', 'このメールはすでに処理されています。'],
+  [/^stopped (\d+) times$/, 'The script stopped $1 times while filing this email', '保存の途中で処理が$1回止まりました'], [/^alert not sent: (.*)$/, 'The alert email could not be sent: $1', '通知メールを送信できませんでした：$1'],
+  [/^Check the case number pattern in Settings\.$/, 'Check the case number pattern in the Settings sheet.', '設定シートの「案件番号の形」を確認してください。'], [/^The case number does not fit the pattern in Settings\.$/, 'The case number does not fit the pattern in the Settings sheet.', '案件番号が設定シートの「案件番号の形」に合いません。'],
+  [/^The client name is too long\.$/, 'The client name is too long.', '依頼者名が長すぎます。'], [/^An email address is too long\.$/, 'An email address is too long.', 'メールアドレスが長すぎます。'],
+  [/^The folder of this case cannot be opened\. Ask the owner\.$/, 'The folder of this case cannot be opened. Please ask the owner.', 'この案件のフォルダを開けません。管理者にご連絡ください。'],
+  [/^This email was changed in the meantime\.$/, 'Someone changed this email in the meantime. The page now shows it as it is.', 'このメールは他の操作で変更されていました。最新の状態を表示しています。'],
+];
+const NEXT_DATES = 8;  // lines under "Next dates"
+const GAIN_MS = 8000;  // how long "+2" stays next to a case that received mail
+const DAY = 24 * 60 * 60 * 1000;
+// view is 'unassigned', 'dates', 'mail', 'new' or a case number.
+let data = null, view = 'unassigned', kind = '', words = '', language = 'en', busy = false, checking = false;
+try { language = localStorage.getItem('language') || 'en'; } catch (error) { /* storage can be blocked */ }
+const t = key => WORDS[language][key];
+// One reason per line: a failed alert is a second line.
+const reason = text => text.split('\n').map(line => { const r = REASONS.find(([pattern]) => pattern.test(line)); return r ? line.replace(r[0], r[language === 'ja' ? 2 : 1]) : line; }).join('\n');
+/** An error for people. One we do not know comes from Google, so say first that something went wrong. */
+const problem = error => { const text = String(error.message).replace(/^(?:Error|Exception): /, ''); return REASONS.some(([pattern]) => pattern.test(text)) ? reason(text) : t('wrong') + text; };
+const byId = id => document.getElementById(id);
+
+/** Builds an element. Text from emails is always set as text, never as HTML. */
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.flat().filter(c => c !== null && c !== undefined && c !== ''));
+  return node;
+}
+const link = (url, text) => /^https:\/\/(drive|docs)\.google\.com\//.test(url) ? el('a', { href: url, rel: 'noopener' }, text) : null;
+const field = (label, input) => el('label', { className: 'field' }, label, input);
+
+function call(name, ...args) {
+  return new Promise((resolve, reject) => google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args));
+}
+
+let timer;
+function say(text, bad) {
+  clearTimeout(timer);
+  byId('note').className = bad ? 'bad' : '';
+  byId('note').textContent = text;
+  timer = setTimeout(() => { byId('note').textContent = ''; }, bad ? 9000 : 4500);
+}
+
+// While new mail is being checked, a person can still look through the cases, but not fill in a form: it would be lost.
+const BUTTONS = () => (checking ? 'button:not([data-go], #menu), #side .add, main :is(.decision, .fixes, .asking, .change) :is(select, input)' : 'button') + ', #automatic';
+
+let run = 0;
+/** Runs one action at a time: everything is off until the answer comes. */
+async function act(button, name, args, message) {
+  if (busy) return;
+  // An email left open would stop new mail from appearing.
+  if (name === 'webFile' && document.querySelector('main pre') && !document.querySelector('.new, .change, .chosen')) draw();
+  busy = true;
+  const id = ++run;
+  let asking = false;
+  const isCheck = checking = name === 'webFile';
+  const label = button.textContent;
+  const before = [...document.querySelectorAll(BUTTONS())].map(b => [b, b.disabled]);
+  const known = new Set(data && data.emails ? data.emails.filter(e => e.kind !== 'working').map(e => e.key) : []);
+  before.forEach(([b]) => { b.disabled = true; });
+  if (button.tagName === 'BUTTON') { button.style.minWidth = button.offsetWidth + 'px'; button.textContent = t(isCheck ? 'filing' : 'saving'); }
+  // While mail is being filed, show each email as soon as it is done.
+  // One question at a time, and an answer that comes after the check is thrown away: it would show old mail.
+  const look = isCheck ? setInterval(() => {
+    if (asking) return;
+    asking = true;
+    call('webData').then(result => { asking = false; if (busy && id === run && result.emails && !inUse()) { data = result; draw(); } }, () => { asking = false; });
+  }, 2500) : 0;
+  try {
+    const result = await call(name, ...args);
+    clearInterval(look);
+    busy = checking = false;
+    data = result.data;
+    full.old = true;
+    if (isCheck) {
+      const fresh = data.emails ? data.emails.filter(e => !known.has(e.key)).length : 0;
+      if (result.count === null && !fresh) say(t('busy'), true); else say(t('found')(Math.max(result.count, fresh)));
+    } else say(result.count === null ? t('later') : message(result));
+    draw();
+  } catch (error) {
+    clearInterval(look);
+    busy = checking = false;
+    if (isCheck || before.some(([b]) => !b.isConnected)) draw(); else { before.forEach(([b, off]) => { b.disabled = off && !b.dataset.loading; }); if (button.tagName === 'BUTTON') button.textContent = label; }
+    byId('automatic').checked = !!(data && data.automatic);
+    say(problem(error), true);
+    // A colleague or a run changed the email first: show it as it is now.
+    if (/This email was changed/.test(error.message)) call('webData').then(result => { if (!busy) { data = result; full.old = true; draw(); } }, () => {});
+  }
+}
+
+/** Someone is typing, choosing or reading: do not redraw the page under their hands. */
+const inUse = () => !!document.querySelector('.new, pre, .change, .chosen') || (!!document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName));
+
+/** With the automatic check on, the page follows by itself, but never while someone is filling something in. */
+setInterval(() => {
+  if (busy || inUse() || document.hidden || !data || !data.automatic) return;
+  const id = run;
+  call('webData').then(result => { if (!busy && id === run && !inUse()) { data = result; draw(); } }, () => {});
+}, 60000);
+
+// ---------------------------------------------------------------- dates and small parts
+
+/** 2027-01-08 as "Fri 8 Jan 2027" or "2027年1月8日（金）". */
+function day(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  const week = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return language === 'ja' ? y + '年' + m + '月' + d + '日（' + '日月火水木金土'[week] + '）'
+    : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][week] + ' ' + d + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] + ' ' + y;
+}
+const stamp = text => { const [date, time] = text.split(' '); return (language === 'ja' ? date.replace(/-/g, '/') : day(date).replace(/^\w+ /, '')) + (time ? '  ' + time : ''); };
+const dateText = text => el('span', { className: 'date' }, text);
+const daysTo = iso => Math.round((Date.parse(iso) - Date.parse(data.today)) / DAY);
+const left = iso => { const n = daysTo(iso); return n === 0 ? t('today') : n === 1 ? t('tomorrow') : t('days')(n); };
+const clientOf = number => (data.cases.find(c => c.number === number) || {}).client || '';
+
+const waiting = kinds => data.emails.filter(e => kinds.includes(e.kind)).reverse(); // the oldest first, so new mail is added below
+// webData sends only the newest emails, so the page of a case asks for all of its own.
+let full = { number: '', emails: [] }, fetching = '';
+function loadCase(number) {
+  fetching = number;
+  call('webCase', number).then(result => { full = result; }, () => { full = { number, emails: [] }; })
+    .then(() => { fetching = ''; if (view === number && !busy && !inUse()) draw(); });
+}
+/** Mail without a decided case is not in the file yet, even when it names a case. data has the newest state of an email. */
+function mailOf(c) {
+  const known = full.number === c.number ? new Set(data.emails.map(e => e.key)) : null;
+  const older = known ? full.emails.filter(e => !known.has(e.key)) : [];
+  return [...data.emails, ...older].filter(e => e.caseNumber === c.number && e.kind !== 'case').sort((a, b) => b.date.localeCompare(a.date));
+}
+const countOf = c => c.count - data.emails.filter(e => e.kind === 'case' && e.link && e.caseNumber === c.number).length;
+/** One line per case and date: two emails about one matter often give the same deadline. */
+const once = list => { const ids = new Set(); return list.filter(e => { const id = (e.caseNumber || e.key) + ' ' + e.deadline; if (ids.has(id)) return false; ids.add(id); return true; }); };
+const datesOf = c => once(data.deadlines.filter(e => e.caseNumber === c.number && e.kind !== 'case'));
+/** What the page showed, so the server can refuse when someone changed the email since. */
+const shownAs = email => email.kind + ' ' + email.caseNumber;
+
+function go(name) {
+  view = name;
+  if (name !== 'mail') { words = kind = ''; byId('search').value = ''; }
+  menu(false);
+  draw();
+  byId('main').scrollTop = 0;
+}
+function menu(open) {
+  document.body.classList.toggle('menu', open);
+  byId('menu').setAttribute('aria-expanded', String(open));
+}
+/** A button that only opens a part of the page. */
+function goButton(name, className, ...children) {
+  const button = el('button', { type: 'button', className, onclick: () => go(name) }, children);
+  button.dataset.go = name;
+  return button;
+}
+
+// What changed since the last answer: new mail in a list, and cases that received mail.
+let shown = null;
+const fresh = new Map(), gains = new Map();
+function compare() {
+  if (shown === data || !data.cases) return;
+  const now = Date.now();
+  if (shown && shown.cases) {
+    const places = new Map(shown.emails.map(e => [e.key, e.caseNumber + e.kind])), counts = new Map(shown.cases.map(c => [c.number, c.count]));
+    data.emails.forEach(e => { if (places.get(e.key) !== e.caseNumber + e.kind) fresh.set(e.key, now); });
+    data.cases.forEach(c => {
+      const more = c.count - (counts.get(c.number) || 0), old = gains.get(c.number);
+      if (more > 0) gains.set(c.number, { n: more + (old && now - old.at < GAIN_MS ? old.n : 0), at: now });
+    });
+    setTimeout(() => document.querySelectorAll('.gain').forEach(g => { if (Date.now() - g.at >= GAIN_MS) g.remove(); }), GAIN_MS + 100);
+  }
+  shown = data;
+}
+function markFresh(node, email) {
+  const age = Date.now() - (fresh.get(email.key) || 0);
+  if (age < 3000) { node.classList.add('fresh'); node.style.animationDelay = -age + 'ms'; }
+  return node;
+}
+
+// ---------------------------------------------------------------- the page
+
+function draw() {
+  const active = document.activeElement, main = byId('main');
+  const wasIn = byId('side').contains(active) || main.contains(active) ? active.dataset.go || 'main' : '';
+  document.documentElement.lang = language;
+  document.querySelectorAll('[data-t]').forEach(node => { node.textContent = t(node.dataset.t); });
+  byId('language').textContent = t('other');
+  byId('language').lang = language === 'en' ? 'ja' : 'en';
+  byId('language').disabled = false;
+  byId('search').placeholder = t('find');
+  byId('search').setAttribute('aria-label', t('find'));
+  const ready = !!data && !data.problem;
+  byId('file').disabled = byId('automatic').disabled = byId('search').disabled = byId('menu').disabled = !ready;
+  byId('automatic').checked = ready && data.automatic;
+  // Only the owner's mailbox is read, so other people do not get these two.
+  byId('file').style.display = byId('automatic').parentNode.style.display = ready && !data.owner ? 'none' : '';
+  if (!ready) {
+    byId('side').replaceChildren(el('h1', {}, t('title')));
+    if (!data) return main.replaceChildren(el('p', { className: 'meta' }, t('loading')));
+    const start = el('button', { type: 'button', className: 'main' }, t('setUp'));
+    start.onclick = () => act(start, 'webSetUp', [], () => t('isSetUp'));
+    return main.replaceChildren(el('div', { className: 'setup' }, el('h2', { className: 'title' }, t('notReady')), start, el('details', { className: 'meta' }, el('summary', {}, t('details')), reason(data.problem))));
+  }
+  compare();
+  if (data.warning) say(reason(data.warning), true);
+  const chosen = data.cases.find(c => c.number === view);
+  if (!chosen && !['unassigned', 'dates', 'mail', 'new'].includes(view)) view = 'unassigned';
+  if (chosen && (full.number !== chosen.number || full.old) && fetching !== chosen.number) loadCase(chosen.number);
+  drawSide();
+  main.replaceChildren(...(chosen ? caseView(chosen) : view === 'dates' ? datesView() : view === 'mail' ? mailView() : view === 'new' ? newView() : unassignedView()));
+  if (busy) { document.querySelectorAll(BUTTONS()).forEach(b => { b.disabled = true; }); if (checking) byId('file').textContent = t('filing'); }
+  if (wasIn && view !== 'new') {
+    const same = [...document.querySelectorAll('#side [data-go]')].find(b => b.dataset.go === wasIn);
+    if (same && same.offsetParent) same.focus({ preventScroll: true }); else { const h = main.querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }
+}
+
+function drawSide() {
+  const old = byId('side').querySelector('nav'), place = old ? old.scrollTop : 0;
+  const entry = (name, ...children) => { const b = goButton(name, '', ...children); if (view === name) b.setAttribute('aria-current', 'page'); return el('li', {}, b); };
+  const number = n => n ? el('span', { className: 'n' }, String(n)) : '';
+  byId('side').replaceChildren(el('h1', {}, t('title')),
+    el('nav', {},
+      el('ul', { className: 'top' }, entry('unassigned', el('span', {}, t('unassigned')), number(waiting(['case', 'failed']).length)),
+        entry('dates', el('span', {}, t('deadlines')), number(waiting(['deadline']).length)), entry('mail', el('span', {}, t('all')))),
+      el('div', { className: 'listhead' }, el('h2', {}, t('cases')), goButton('new', 'add', t('add'))),
+      data.cases.length ? el('ul', { className: 'cases' }, data.cases.map(c => {
+        const next = datesOf(c)[0], open = mailOf(c).filter(e => e.kind === 'deadline').length, gain = gains.get(c.number);
+        const plus = gain && Date.now() - gain.at < GAIN_MS ? Object.assign(el('span', { className: 'gain' }, '+' + gain.n), { at: gain.at }) : '';
+        return entry(c.number, el('span', { className: 'no' }, c.number), el('span', { className: 'mails' }, plus, t('mails')(countOf(c))), el('span', { className: 'client' }, c.client),
+          next ? el('span', { className: 'next' + (daysTo(next.deadline) <= 3 ? ' soon' : '') }, t('next')(day(next.deadline).replace(/^[A-Z]\w+ |（.）$/, ''))) : '',
+          open ? el('span', { className: 'next ask' }, t('confirm')(open)) : '');
+      })) : el('p', { className: 'none' }, t('noCases'))),
+    el('div', { className: 'foot' }, link(data.folder, t('archive')), link(data.sheet, t('sheet'))));
+  byId('side').querySelector('nav').scrollTop = place;
+}
+
+const title = (text, n) => el('h2', { className: 'title' }, text, n ? el('span', { className: 'sum' }, String(n)) : '');
+
+// ---------------------------------------------------------------- decisions
+
+function unassignedView() {
+  const open = waiting(['case', 'failed']), dates = waiting(['deadline']).length;
+  return [title(t('unassigned'), open.length),
+    open.length ? el('div', {}, open.map(decision)) : el('p', { className: 'empty' }, t(dates ? 'noUnassigned' : 'nothing')),
+    dates ? el('p', { className: 'also' }, goButton('dates', 'text', t('confirm')(dates))) : ''].filter(Boolean);
+}
+
+function datesView() {
+  const open = waiting(['deadline']), next = once(data.deadlines).slice(0, NEXT_DATES);
+  return [title(t('deadlines')),
+    open.length ? el('section', { style: 'margin-bottom:28px' }, el('h3', { style: 'margin-bottom:8px' }, t('confirm')(open.length)), open.map(decision)) : '',
+    el('section', {}, el('h3', { style: 'margin-bottom:8px' }, t('dates')),
+      next.length ? el('table', {}, head(['deadline', '', 'case', 'email']), el('tbody', {}, next.map(e => markFresh(el('tr', { className: daysTo(e.deadline) <= 3 ? 'soon' : '' },
+        el('td', { className: 'fit' }, el('b', { className: 'date' }, day(e.deadline))), el('td', { className: 'fit left' }, left(e.deadline)), caseCell(e), el('td', {}, e.subject)), e))))
+        : el('p', { className: 'empty' }, t('noDates')))].filter(Boolean);
+}
+
+/** The email on the left, its form on the right. */
+function decision(email) {
+  const box = el('div'), node = el('article', { className: 'decision' });
+  node.append(el('div', {},
+    el('h3', { className: 'subject' }, email.subject),
+    el('p', { className: 'meta' }, email.people, email.people ? el('br') : '', dateText(stamp(email.date))),
+    email.caseNumber ? el('p', { className: 'meta' }, data.cases.some(c => c.number === email.caseNumber) ? goButton(email.caseNumber, 'text no', email.caseNumber) : email.caseNumber, '  ' + clientOf(email.caseNumber)) : '',
+    el('p', { className: 'why ' + (email.kind === 'failed' ? 'bad' : 'warn') }, reason(email.note) || t('kinds')[email.kind]),
+    el('div', { className: 'row links' }, readButton(email, box), link(email.link, t('open'))), box),
+  email.kind === 'case' ? caseForm(email, node) : email.kind === 'deadline' ? deadlineForm(email) : retryForm(email));
+  return markFresh(node, email);
+}
+
+function readButton(email, box) {
+  const read = el('button', { type: 'button', className: 'text' }, t('show'));
+  read.onclick = async () => {
+    if (box.firstChild) { box.replaceChildren(); read.textContent = t('show'); return; }
+    if (await preview(email, box, read)) read.textContent = t('hide');
+  };
+  return read;
+}
+
+async function preview(email, box, button) {
+  button.disabled = true;
+  button.dataset.loading = 'yes';
+  let done = false;
+  try {
+    const mail = await call('webPreview', email.key);
+    box.replaceChildren(el('pre', { tabIndex: 0 }, mail.note ? t('elsewhere') : mail.text, mail.files && mail.files.length ? '\n\n' + t('files') + mail.files.join(', ') : ''));
+    done = true;
+  } catch (error) { say(problem(error), true); }
+  delete button.dataset.loading;
+  button.disabled = busy;
+  return done;
+}
+
+const caseSelect = cases => el('select', {}, el('option', { value: '' }, t('pick')), cases.map(c => el('option', { value: c.number }, c.number + '  ' + c.client)));
+/** Marks the chosen case in the list on the left. */
+function point(number) {
+  document.querySelectorAll('#side .cases [data-go]').forEach(b => b.classList.toggle('target', b.dataset.go === number));
+}
+
+function caseForm(email, node) {
+  const select = caseSelect(data.cases);
+  const move = el('button', { type: 'button', className: 'main', disabled: true }, t('move'));
+  const one = email.people && !email.people.includes(',') && email.note.startsWith('unknown address');
+  const spam = el('button', { type: 'button' }, t('notCase'));
+  spam.onclick = () => act(spam, 'webNotNeeded', [email.key, shownAs(email)], () => t('dismissed'));
+  const remember = el('input', { type: 'checkbox' });
+  const form = el('div', { className: 'form' });
+  select.onchange = () => { move.disabled = !select.value; form.classList.toggle('chosen', !!select.value); point(select.value); };
+  move.onclick = () => select.value && act(move, 'webSetCase', [email.key, select.value, remember.checked, shownAs(email)], () => email.mine ? t('moved')(select.value) : t('later'));
+  const create = el('button', { type: 'button' }, t('isNew'));
+  create.onclick = () => { create.hidden = true; node.append(newCase(one ? email.people : '', () => { create.hidden = false; }, email.key, shownAs(email))); };
+  form.append(el('div', { className: 'row' }, field(t('choose'), select), move),
+    one ? el('label', { className: 'check' }, remember, el('span', {}, t('remember')(email.people))) : '',
+    el('div', { className: 'row' }, create, spam));
+  return form;
+}
+
+function deadlineForm(email) {
+  const date = el('input', { type: 'date', min: data.today });
+  const save = el('button', { type: 'button', className: 'main', disabled: true }, t('save'));
+  const none = el('button', { type: 'button' }, t('noDeadline'));
+  const when = field(t('when'), date);
+  when.classList.add('short');
+  const form = el('div', { className: 'form' }, el('div', { className: 'row' }, when, save, none));
+  date.oninput = () => { save.disabled = !date.value; form.classList.toggle('chosen', !!date.value); };
+  save.onclick = () => date.value && act(save, 'webSetDeadline', [email.key, date.value], () => t('saved'));
+  none.onclick = () => act(none, 'webSetDeadline', [email.key, ''], () => t('cleared'));
+  return form;
+}
+
+function retryForm(email) {
+  const retry = el('button', { type: 'button', className: 'main' }, t('retry'));
+  retry.onclick = () => act(retry, 'webRetry', [email.key], () => t(email.mine ? 'retried' : 'later'));
+  return el('div', { className: 'form' }, el('div', { className: 'row' }, retry));
+}
+
+// ---------------------------------------------------------------- lists of mail
+
+const head = keys => el('thead', {}, el('tr', {}, keys.map(k => el('th', { scope: 'col' }, k && t(k)))));
+const caseCell = email => el('td', { className: email.caseNumber ? '' : 'blank' }, !email.caseNumber ? '–' : data.cases.some(c => c.number === email.caseNumber) ? goButton(email.caseNumber, 'text no', email.caseNumber) : el('span', { className: 'no' }, email.caseNumber),
+  email.caseNumber ? el('span', { className: 'meta' }, clientOf(email.caseNumber)) : '');
+
+/** One email in a list. In the file of a case (inCase), an open question is answered right below it. */
+function mailRows(email, inCase) {
+  const ask = inCase && ['deadline', 'failed'].includes(email.kind);
+  const read = el('button', { type: 'button', className: 'text subject', title: t('show') }, email.subject || '–');
+  read.setAttribute('aria-expanded', 'false');
+  const status = el('span', { className: { failed: 'bad', case: 'warn', deadline: 'warn' }[email.kind] || '' }, t('kinds')[email.kind]);
+  const change = ['done', 'deadline', 'skipped'].includes(email.kind) ? el('button', { type: 'button', className: 'text' }, t('change')) : '';
+  const acts = el('div', { className: 'acts' }, link(email.link, t('open')), change);
+  const row = el('tr', {}, el('td', { className: 'fit meta' }, stamp(email.date)),
+    el('td', {}, read, el('span', { className: 'meta' }, email.people), inCase && email.kind === 'working' ? status : ''),
+    inCase ? '' : caseCell(email),
+    el('td', { className: 'fit' + (email.deadline ? '' : ' blank') }, email.deadline ? dateText(day(email.deadline)) : '–'),
+    el('td', { className: 'fit' }, inCase ? '' : status, acts));
+  const below = (className, ...children) => el('tr', { className: 'below ' + className }, el('td', { colSpan: inCase ? 4 : 5 }, children));
+  const question = ask ? below('question', el('div', { className: 'asking' }, el('p', { className: email.kind === 'failed' ? 'bad' : 'warn' }, reason(email.note) || t('kinds')[email.kind]), email.kind === 'failed' ? retryForm(email) : deadlineForm(email))) : '';
+  const rows = [row, question].filter(Boolean);
+  let text = null, fixes = null;
+  const line = () => row.classList.toggle('open', !!(question || text || fixes));
+  read.onclick = async () => {
+    if (text) { text.remove(); text = null; read.title = t('show'); } else {
+      const box = el('div');
+      if (!await preview(email, box, read) || !row.isConnected) return;
+      text = below('', box); row.after(text); read.title = t('hide');
+    }
+    read.setAttribute('aria-expanded', String(!!text));
+    line();
+  };
+  if (change) change.onclick = () => {
+    if (fixes) { fixes.remove(); fixes = null; change.textContent = t('change'); } else {
+      fixes = below('change', changeForm(email, !ask)); (text || row).after(fixes); change.textContent = t('close');
+    }
+    change.setAttribute('aria-expanded', String(!!fixes));
+    line();
+  };
+  line();
+  rows.forEach(r => markFresh(r, email));
+  return rows;
+}
+
+/** Corrects the case or the date of an email. */
+function changeForm(email, withDate) {
+  const select = caseSelect(data.cases.filter(c => c.number !== email.caseNumber));
+  const move = el('button', { type: 'button', className: 'main', disabled: true }, t('move'));
+  select.onchange = () => { move.disabled = !select.value; point(select.value); };
+  move.onclick = () => select.value && act(move, 'webSetCase', [email.key, select.value, false, shownAs(email)], () => email.mine || email.kind !== 'skipped' ? t('moved')(select.value) : t('later'));
+  const parts = [el('div', { className: 'row' }, field(t('moveTo'), select), move)];
+  if (withDate && email.kind !== 'skipped') {
+    const date = el('input', { type: 'date', min: data.today, value: email.deadline });
+    const save = el('button', { type: 'button' }, t('saveDate'));
+    const remove = el('button', { type: 'button' }, t('removeDate'));
+    save.onclick = () => date.value && act(save, 'webSetDeadline', [email.key, date.value], () => t('saved'));
+    remove.onclick = () => act(remove, 'webSetDeadline', [email.key, ''], () => t('removed'));
+    const when = field(t('newDate'), date);
+    when.classList.add('short');
+    parts.push(el('div', { className: 'row' }, when, save, email.deadline ? remove : ''));
+  }
+  return el('div', { className: 'fixes' }, parts);
+}
+
+let fill = () => {};
+function mailView() {
+  const body = el('tbody'), empty = el('p', { className: 'empty' });
+  const filter = el('select', { onchange: () => { kind = filter.value; fill(); } }, el('option', { value: '' }, t('any')), Object.entries(t('kinds')).filter(([k]) => k !== 'working').map(([k, text]) => el('option', { value: k }, text)));
+  filter.setAttribute('aria-label', t('status'));
+  filter.value = kind;
+  const table = el('table', {}, head(['received', 'email', 'case', 'deadline', 'status']), body);
+  fill = () => {
+    const text = words.trim().toLowerCase();
+    const rows = data.emails.filter(e => (!kind || e.kind === kind) && (e.subject + ' ' + e.people + ' ' + e.caseNumber + ' ' + clientOf(e.caseNumber)).toLowerCase().includes(text));
+    body.replaceChildren(...rows.flatMap(e => mailRows(e, false)));
+    if (busy) body.querySelectorAll(BUTTONS()).forEach(b => { b.disabled = true; });
+    empty.textContent = rows.length ? '' : t(data.emails.length ? 'noMatch' : 'none');
+    empty.hidden = rows.length > 0;
+    table.hidden = !rows.length;
+  };
+  fill();
+  return [el('div', { className: 'listbar' }, title(t('all')), filter), table, empty];
+}
+
+// ---------------------------------------------------------------- cases
+
+function caseView(c) {
+  const mail = mailOf(c), dates = datesOf(c), open = mail.filter(e => e.kind === 'deadline').length;
+  const facts = el('div');
+  const edit = el('button', { type: 'button', className: 'text' }, t('edit'));
+  const plain = () => facts.replaceChildren(el('div', { className: 'head' }, el('h3', {}, t('addresses')), edit),
+    el('div', { className: 'lines' }, c.emails.length ? c.emails.map(a => el('span', {}, a)) : el('span', { className: 'meta' }, t('noAddress'))));
+  edit.onclick = () => {
+    const client = el('input', { value: c.client }), email = el('input', { value: c.emails.join(', ') });
+    const save = el('button', { type: 'button', className: 'main' }, t('saveCase'));
+    save.onclick = () => act(save, 'webEditCase', [c.number, client.value, email.value], () => t('edited')(c.number));
+    facts.replaceChildren(el('div', { className: 'change' }, field(t('client'), client), field(t('address'), email), el('div', { className: 'row' }, save, el('button', { type: 'button', onclick: () => { plain(); edit.focus(); } }, t('cancel')))));
+    client.focus();
+  };
+  plain();
+  const jump = el('button', { type: 'button', className: 'text warn' }, t('confirm')(open));
+  jump.onclick = () => { const input = byId('main').querySelector('.question input'); input.scrollIntoView({ block: 'center' }); input.focus(); };
+  return [
+    el('div', { className: 'case' }, el('div', {}, el('p', { className: 'no' }, c.number), el('h2', { className: 'title' }, c.client)), link(c.link, t('openFolder'))),
+    el('div', { className: 'facts' }, facts, el('div', {}, el('div', { className: 'head' }, el('h3', {}, t('dates')), open ? jump : ''),
+      dates.length ? el('ul', { className: 'dates' }, dates.map(e => el('li', { className: daysTo(e.deadline) <= 3 ? 'soon' : '' }, dateText(day(e.deadline)), el('span', { className: 'left' }, left(e.deadline)), el('span', { className: 'meta' }, e.subject)))) : el('p', { className: 'meta' }, t('noDates')))),
+    el('div', { className: 'listbar' }, el('h3', {}, t('history'))),
+    mail.length ? el('table', {}, head(['received', 'email', 'deadline', '']), el('tbody', {}, mail.flatMap(e => mailRows(e, true)))) : el('p', { className: 'empty' }, t('noHistory')),
+  ];
+}
+
+const newView = () => [title(t('add')), newCase('', () => go('unassigned'), '')];
+
+/** The form for a new case: on its own page, or below the email it is for (key, seen as the page showed it). */
+function newCase(address, onCancel, key, seen) {
+  const number = el('input', { value: data.nextNumber }), client = el('input'), email = el('input', { value: address, inputMode: 'email' });
+  const create = el('button', { type: 'button', className: 'main' }, t('create'));
+  create.onclick = async () => {
+    const before = new Set(data.cases.map(c => c.number));
+    await act(create, 'webAddCase', [number.value, client.value, email.value, key || '', seen], () => t('created')(number.value));
+    const made = data.cases.find(c => !before.has(c.number));
+    if (!key && made && view === 'new') go(made.number);
+    const entry = made && [...document.querySelectorAll('#side .cases [data-go]')].find(b => b.dataset.go === made.number);
+    if (entry) entry.scrollIntoView({ block: 'nearest' });
+  };
+  const form = el('div', { className: 'new' + (key ? '' : ' page') }, el('div', { className: 'grid' }, field(t('number'), number), field(t('client'), client), field(t('address'), email)),
+    el('div', { className: 'row' }, create, el('button', { type: 'button', onclick: () => { form.remove(); onCancel(); } }, t('cancel'))));
+  setTimeout(() => client.focus());
+  return form;
+}
+
+byId('file').onclick = () => act(byId('file'), 'webFile', []);
+byId('automatic').onchange = event => act(event.target, 'webAutomatic', [event.target.checked], result => t(result.data.automatic ? 'on' : 'off'));
+byId('language').onclick = () => { language = language === 'en' ? 'ja' : 'en'; try { localStorage.setItem('language', language); } catch (error) { /* storage blocked: keep for this visit */ } draw(); };
+byId('menu').onclick = () => menu(!document.body.classList.contains('menu'));
+byId('search').oninput = () => {
+  words = byId('search').value;
+  menu(false);
+  if (view === 'mail') fill(); else { view = 'mail'; draw(); byId('main').scrollTop = 0; }
+};
+draw();
+call('webData').then(result => { data = result; draw(); }, error => { data = { problem: t('wrong') + error.message }; draw(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "case-mail-archiver",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "push": "npm test && clasp push --force",
+    "deploy": "npm run push && clasp update-deployment \"${DEPLOYMENT_ID:?set DEPLOYMENT_ID}\"",
+    "preview": "node test/preview.js"
+  },
+  "devDependencies": {
+    "@google/clasp": "3.4.1"
+  }
+}

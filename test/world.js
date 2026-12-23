@@ -1,0 +1,46 @@
+// Small in-memory copies of Gmail, Drive, Sheets and Calendar. The real .gs files run against them.
+const assert = require('node:assert/strict');
+const crypto = require('crypto'), fs = require('fs'), vm = require('vm'), path = require('path');
+
+module.exports = function world({ files = ['Code.gs', 'Web.gs', 'TestData.gs'], setUp = true } = {}) {
+  let n = 0; const id = () => 'id' + ++n;
+  const w = { user: 'me@x.example', mails: [], folders: {}, sheets: {}, events: [], props: {}, userProps: {}, triggers: [], toasts: [], menus: [], queries: [], locked: false, lockTries: 0, failFile: null, calDeleted: 0, noCalendar: [], zone: 'Asia/Tokyo', now: Date.parse('2026-12-23T02:00:00Z') };
+  const iter = list => { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; };
+  const store = o => ({ getProperty: k => o()[k] ?? null, setProperty: (k, v) => { assert.equal(typeof v, 'string'); o()[k] = v; }, deleteProperty: k => { delete o()[k]; } });
+  const blob = (content, name) => ({ content, name, setName(x) { this.name = x; return this; }, getAs() { return this; }, getName() { return this.name; }, copyBlob() { return blob(content, this.name); } });
+  const folder = name => { const f = { id: id(), name, subs: [], files: [], trashed: false,
+    getId: () => f.id, getName: () => f.name, getUrl: () => 'https://drive.google.com/drive/folders/' + f.id, isTrashed: () => f.trashed, setTrashed: x => { if (w.driveFails) throw new Error('Access denied: DriveApp.'); f.trashed = x; f.subs.forEach(s => s.setTrashed(x)); },
+    moveTo: p => { if (w.driveFails) throw new Error('Access denied: DriveApp.'); Object.values(w.folders).forEach(o => { o.subs = o.subs.filter(s => s !== f); }); p.subs.push(f); },
+    createFolder: x => { const s = folder(x); f.subs.push(s); return s; }, getFolders: () => iter(f.subs), getFoldersByName: x => iter(f.subs.filter(s => s.name === x)), getFilesByName: x => iter(f.files.filter(s => s.name === x)),
+    createFile: b => { if (f.files.some(y => y.name === b.name)) throw new Error('TEST: saved twice ' + b.name); if (w.failFile && b.name.includes(w.failFile)) throw new Error('Drive is down'); f.files.push(b); return b; } }; w.folders[f.id] = f; return f; };
+  const sheet = name => { const rows = []; let max = 1000; const s = { rows, getLastRow: () => rows.length, getMaxRows: () => max, insertRowsAfter: (r, k) => { max += k; }, setFrozenRows() {}, setColumnWidth() {}, setName: x => { delete w.sheets[name]; name = x; w.sheets[x] = s; }, getName: () => name, getDataRange: () => s.getRange(1, 1, rows.length, 12),
+    getRange: (r, c, h = 1, wd = 1) => { if (r + h - 1 > max) throw new Error('The coordinates of the range are outside the dimensions of the sheet.'); const x = { getValues: () => Array.from({ length: h }, (_, i) => Array.from({ length: wd }, (_, j) => rows[r - 1 + i]?.[c - 1 + j] ?? '')),
+      setValues: v => { assert.equal(v.length, h); v.forEach((vals, i) => { assert.equal(vals.length, wd); while (rows.length < r + i) rows.push([]); vals.forEach((val, j) => { assert.notEqual(val, undefined); rows[r - 1 + i][c - 1 + j] = typeof val !== 'string' ? val : val.startsWith("'") ? val.slice(1) : /^\d+$/.test(val) ? Number(val) : val; }); }); return x; }, setValue: v => x.setValues([[v]]), setFontWeight: () => x, setBackground: () => x }; return x; } }; return s; };
+  // box: whose mailbox; header 'Message-ID' is shared between copies
+  w.mail = (subject, body = '', o = {}) => { w.now += 1000; const h = { 'Message-ID': '<' + id() + '@mail>', ...o.headers }; const m = { id: id(), box: o.box || w.user, trash: false, date: o.date || new Date(w.now), opened: 0, getId: () => m.id, getSubject: () => subject, getPlainBody: () => { m.opened++; return body; }, getRawContent: () => 'raw ' + subject, getThread: () => ({ getId: () => o.thread || m.id }), getAttachments: () => (o.files || []).map(f => typeof f === 'string' ? blob('x', f) : f), getDate: () => m.date, getFrom: () => o.from || `Me <${w.user}>`, getTo: () => o.to || w.user, getCc: () => o.cc || '', getBcc: () => o.bcc || '', getHeader: k => h[k] || '', isInTrash: () => m.trash, isDraft: () => !!o.draft, moveToTrash() { m.trash = true; } }; w.mails.push(m); return m; };
+  const cal = { getId: () => 'cal', deleteCalendar: () => w.calDeleted++, getEventsForDay: d => w.events.filter(e => +e.date === +d), createAllDayEvent: (title, date, o = {}) => { const e = { title, date, description: o.description, tags: {}, setTitle: x => { e.title = x; }, setDescription: x => { e.description = x; }, setTag: (k, v) => { assert.ok(k.length <= 44, 'Calendar drops tag names over 44 characters: ' + k); e.tags[k] = v; }, getTag: k => e.tags[k] ?? null, getAllTagKeys: () => Object.keys(e.tags), deleteTag: k => { delete e.tags[k]; }, deleteEvent: () => { w.events.splice(w.events.indexOf(e), 1); }, addPopupReminder() {} }; w.events.push(e); return e; } };
+  const menu = title => { const m = { title, items: [], addItem: (a, f) => { m.items.push(f); return m; }, addSeparator: () => m, addToUi: () => w.menus.push(m) }; return m; };
+  const book = { getSheetByName: x => w.sheets[x] || null, insertSheet: x => w.sheets[x] = sheet(x), getSheets: () => Object.values(w.sheets), deleteSheet: s => { delete w.sheets[s.getName()]; }, toast: x => w.toasts.push(x), setSpreadsheetTimeZone() {}, getUrl: () => 'https://docs.google.com/spreadsheets/d/x', getId: () => 'x' };
+  const html = content => { const h = { content, setTitle: () => h, addMetaTag: () => h, setWidth: () => h, setHeight: () => h }; return h; };
+  const RealDate = Date;
+  w.g = { console, Date: class extends RealDate { constructor(...a) { a.length ? super(...a) : super(w.now); } static now() { return w.now; } },
+    SpreadsheetApp: { flush() {}, getActiveSpreadsheet: () => book, getUi: () => ({ createMenu: menu, alert: () => w.answer ?? 'OK', ButtonSet: {}, Button: { OK: 'OK' }, showModalDialog: h => { w.dialog = h.content; } }) },
+    PropertiesService: { getScriptProperties: () => store(() => w.props), getUserProperties: () => store(() => w.userProps[w.user] ??= {}) },
+    DriveApp: { createFolder: folder, getRootFolder: () => { if (w.driveDown) throw new Error('Drive is down'); }, getFolderById: x => { if (!w.folders[x] || w.driveDown) throw new Error('not found'); return w.folders[x]; } },
+    CalendarApp: { createCalendar: () => cal, getCalendarById: () => w.noCalendar.includes(w.user) ? null : cal }, LockService: { getScriptLock: () => ({ tryLock: () => { w.lockTries++; return !w.locked; }, releaseLock() {} }) },
+    HtmlService: { createHtmlOutputFromFile: f => html('file:' + f), createHtmlOutput: h => html(h) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => w.user }), getScriptTimeZone: () => w.zone },
+    GmailApp: { search: (q, start, max) => { w.queries.push(q); const after = Number(q.match(/after:(\d+)/)?.[1] || 0) * 1000, before = Number(q.match(/before:(\d+)/)?.[1] || 1e12) * 1000; return w.mails.filter(m => m.box === w.user && +m.date >= after && +m.date < before).reverse().slice(start, start + max).map(m => ({ getMessages: () => [m] })); },
+      getMessagesForThreads: t => t.map(x => x.getMessages()), getMessageById: x => { if (w.gmailDown) throw new Error('Gmail is down'); const m = w.mails.find(y => y.id === x && y.box === w.user); if (!m) throw new Error('not found'); return m; }, sendEmail: (to, s, b, o = {}) => { if (w.sendFails) throw new Error('Invalid email: ' + to); return w.mail(s, b, { to, files: o.attachments }); } },
+    Utilities: { sleep() {}, base64Encode: x => x, base64EncodeWebSafe: x => x, DigestAlgorithm: {}, Charset: {}, computeDigest: (a, t) => crypto.createHash('md5').update(t).digest('hex'), newBlob: (c, t, name) => blob(c, name), parseDate: t => new RealDate(t.replace(' ', 'T') + ':00+09:00'), formatDate: (d, z, p) => { const s = new RealDate(+d + 9 * 36e5).toISOString(); const [y, mo, da, h, mi] = s.split(/[-T:]/); return p.replace('yyyy', y).replace('MM', mo).replace('dd', da).replace('HH', h).replace('mm', mi); } },
+    ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/x/dev' }), getProjectTriggers: () => w.triggers.filter(t => t.user === w.user), deleteTrigger: t => w.triggers.splice(w.triggers.indexOf(t), 1), newTrigger: f => ({ timeBased: () => ({ everyMinutes: () => ({ create: () => w.triggers.push({ user: w.user, getHandlerFunction: () => f }) }) }) }) } };
+  vm.createContext(w.g);
+  for (const f of files) vm.runInContext(fs.readFileSync(path.join(__dirname, '../src', f), 'utf8'), w.g);
+  w.tab = x => Object.entries(w.sheets).find(([k]) => k.includes(x))[1].rows;
+  w.log = () => w.tab('Log').slice(1).map(r => ({ subject: r[1], people: r[2], case: r[3], link: r[4], deadline: r[5], status: r[6], tries: r[7], row: r }));
+  w.fileCount = () => Object.values(w.folders).reduce((sum, f) => sum + f.files.length, 0);
+  w.caseFolder = x => w.folders[w.props.folderId].subs.find(s => s.name.startsWith(x));
+  w.run = () => { w.now += 5 * 60e3; return w.g.fileNewEmails(); };
+  if (setUp) { w.g.setUp(); w.tab('Cases').push(['H-2026-001', 'Kaku', 'a@a.example, a2@a.example'], ['H-2026-002', 'Sample', 'b@b.example'], ['H-2026-003', 'Example', 'c@c.example']); }
+  return w;
+};
